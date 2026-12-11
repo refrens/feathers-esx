@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/refrens/feathers-esx/compare/1.0.3...1.1.0) (2026-12-11)
+
+
+### Features
+
+* send params.esPreference as the search preference ([0575f8b](https://github.com/refrens/feathers-esx/commit/0575f8b65bf887b89626b8fd90a9baa7885a1725))
+
 ## [1.0.3](https://github.com/refrens/feathers-esx/compare/1.0.2...1.0.3) (2026-09-14)
 
 
