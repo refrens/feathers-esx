@@ -8,7 +8,7 @@ import {
   ServiceOptions,
   InternalServiceMethods,
 } from '@feathersjs/adapter-commons';
-import { Client } from 'elasticsearch';
+import { Client } from '@elastic/elasticsearch';
 
 /** Behaviour options that must NOT be spread into Elasticsearch requests. */
 export interface ElasticsearchServiceEsOptions {
@@ -44,7 +44,7 @@ export interface ElasticsearchCreateParams extends Params {
 
 export interface ElasticsearchServiceOptions extends ServiceOptions {
   Model: Client;
-  elasticsearch: any;
+  elasticsearch: Record<string, any>;
   esVersion: string;
   parent: string;
   routing: string;
@@ -59,7 +59,7 @@ export class Service<T = any> extends AdapterService implements InternalServiceM
 
   options: ElasticsearchServiceOptions;
 
-  /** Params spread verbatim into every Elasticsearch request (index, refresh, ...). */
+  /** Params spread verbatim into every Elasticsearch request (index, refresh, ...). Snake_case only. */
   readonly esParams: Record<string, any>;
 
   /** Behaviour options, deliberately kept out of `esParams`. */

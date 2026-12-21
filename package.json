@@ -65,8 +65,7 @@
     "@feathersjs/adapter-commons": "^4.3.6",
     "@feathersjs/commons": "^4.3.0",
     "@feathersjs/errors": "^4.3.4",
-    "debug": "^4.1.1",
-    "@elastic/elasticsearch": "^8.4.0"
+    "debug": "^4.1.1"
   },
   "peerDependencies": {
     "@elastic/elasticsearch": "^8.4.0"
@@ -74,6 +73,11 @@
   "devDependencies": {
     "@commitlint/cli": "^11.0.0",
     "@commitlint/config-conventional": "^11.0.0",
+    "@elastic/elasticsearch": "^8.18.2",
+    "@feathersjs/adapter-tests": "^4.3.4",
+    "@feathersjs/express": "^4.3.5",
+    "@feathersjs/feathers": "^4.3.4",
+    "@feathersjs/socketio": "^4.3.5",
     "@refrens/eslint-config": "^1.1.2",
     "@release-it/conventional-changelog": "^2.0.0",
     "@types/chai": "^5.2.2",
@@ -88,6 +92,7 @@
     "@types/tsc-watch": "^4.2.0",
     "@typescript-eslint/eslint-plugin": "^5.36.2",
     "@typescript-eslint/parser": "^5.36.2",
+    "chai": "^4.2.0",
     "commitiquette": "^1.0.9",
     "commitizen": "^3.1.2",
     "conventional-changelog-cli": "^2.1.1",
@@ -103,25 +108,18 @@
     "eslint-plugin-promise": "^4.2.1",
     "husky": "^4.3.8",
     "lint-staged": "^10.5.3",
+    "mocha": "^6.2.1",
     "npm-run-all": "^4.1.5",
+    "nyc": "^14.1.1",
     "post-merge-install": "^0.4.0",
     "prettier": "^2.2.1",
     "release-it": "^14.2.2",
+    "semistandard": "^14.2.0",
+    "sinon": "^7.5.0",
     "ts-node": "^10.9.2",
     "tsc-watch": "^5.0.3",
     "tslib": "^2.4.0",
-    "typescript": "^4.8.3",
-    "@feathersjs/adapter-tests": "^4.3.4",
-    "@feathersjs/express": "^4.3.5",
-    "@feathersjs/feathers": "^4.3.4",
-    "@feathersjs/socketio": "^4.3.5",
-    "@types/elasticsearch": "^5.0.35",
-    "chai": "^4.2.0",
-    "elasticsearch": "^16.4.0",
-    "mocha": "^6.2.1",
-    "nyc": "^14.1.1",
-    "semistandard": "^14.2.0",
-    "sinon": "^7.5.0"
+    "typescript": "^4.8.3"
   },
   "config": {
     "commitizen": {

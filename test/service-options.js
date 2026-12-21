@@ -9,7 +9,7 @@ const { Service } = require('../lib');
  */
 describe('Elasticsearch service options', () => {
   const makeService = (elasticsearch) =>
-    new Service({ Model: {}, esVersion: '6.0', elasticsearch });
+    new Service({ Model: { helpers: {} }, esVersion: '6.0', elasticsearch });
 
   describe('esParams / esOptions split', () => {
     // The regression test for the staging + qa01 outage: a behaviour option that leaks into
@@ -34,9 +34,32 @@ describe('Elasticsearch service options', () => {
     });
 
     it('passes every other elasticsearch option through to esParams unchanged', () => {
-      const service = makeService({ index: 'people', type: 'doc', refresh: true });
+      const service = makeService({ index: 'people', refresh: true, wait_for_active_shards: 1 });
 
-      expect(service.esParams).to.deep.equal({ index: 'people', type: 'doc', refresh: true });
+      expect(service.esParams).to.deep.equal({
+        index: 'people',
+        refresh: true,
+        wait_for_active_shards: 1,
+      });
+    });
+
+    // Elasticsearch 8 has no mapping types, and client 8 would send `type` as an unknown
+    // query-string param that the server rejects on every request.
+    it('rejects elasticsearch.type at construction', () => {
+      expect(() => makeService({ index: 'people', type: 'doc' })).to.throw(
+        'elasticsearch.type is not supported',
+      );
+    });
+
+    // Client 8 sends unknown keys to the query string as they are, so a camelCase param
+    // reaches Elasticsearch under the wrong name and fails every request.
+    it('rejects camelCase or body request params at construction', () => {
+      expect(() => makeService({ index: 'people', waitForActiveShards: 1 })).to.throw(
+        'elasticsearch.waitForActiveShards is not a valid request param',
+      );
+      expect(() => makeService({ index: 'people', body: {} })).to.throw(
+        'elasticsearch.body is not a valid request param',
+      );
     });
 
     it('defaults esParams.refresh to false and esOptions to undefined when not configured', () => {
@@ -54,8 +77,9 @@ describe('Elasticsearch service options', () => {
       let body;
       const service = new Service({
         Model: {
+          helpers: {},
           bulk: (sent) => {
-            body = sent.body;
+            body = sent.operations;
             return Promise.resolve({ items: [] });
           },
         },
@@ -142,6 +166,7 @@ describe('Elasticsearch service options', () => {
       let mgetCalled = false;
       const service = new Service({
         Model: {
+          helpers: {},
           bulk: () => Promise.resolve({ items: [{ index: { _id: '1', status: 201 } }] }),
           mget: () => {
             mgetCalled = true;
@@ -170,6 +195,7 @@ describe('Elasticsearch service options', () => {
       let sent;
       const service = new Service({
         Model: {
+          helpers: {},
           search: (findParams) => {
             sent = findParams;
             return Promise.resolve({ hits: { hits: [], total: 0 } });

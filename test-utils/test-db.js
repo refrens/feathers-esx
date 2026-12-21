@@ -1,12 +1,12 @@
 /* eslint-disable import/no-dynamic-require */
 /* eslint-disable no-use-before-define */
 /* eslint-disable import/no-extraneous-dependencies */
-const elasticsearch = require('elasticsearch');
+const { Client } = require('@elastic/elasticsearch');
 const { getCompatVersion, getCompatProp } = require('../lib/utils/core');
 
 let apiVersion = null;
 let client = null;
-const schemaVersions = ['5.0', '6.0', '7.0'];
+const schemaVersions = ['8.0'];
 
 const compatVersion = getCompatVersion(schemaVersions, getApiVersion());
 const compatSchema = require(`./schema-${compatVersion}`);
@@ -25,6 +25,9 @@ function getServiceConfig(serviceName) {
       index: serviceName === 'aka' ? 'test-people' : `test-${serviceName}`,
       type: '_doc',
     },
+    '8.0': {
+      index: serviceName === 'aka' ? 'test-people' : `test-${serviceName}`,
+    },
   };
 
   return { refresh: true, ...getCompatProp(configs, getApiVersion()) };
@@ -32,11 +35,10 @@ function getServiceConfig(serviceName) {
 
 function getApiVersion() {
   if (!apiVersion) {
-    const esVersion = process.env.ES_VERSION || '5.0.0';
+    const esVersion = process.env.ES_VERSION || '8.19.0';
     const [major, minor] = esVersion.split('.').slice(0, 2);
 
-    // elasticsearch client 15.5 does not support api 5.0 - 5.5
-    apiVersion = +major === 5 && +minor < 6 ? '5.6' : `${major}.${minor}`;
+    apiVersion = `${major}.${minor}`;
   }
 
   return apiVersion;
@@ -44,10 +46,7 @@ function getApiVersion() {
 
 function getClient() {
   if (!client) {
-    client = new elasticsearch.Client({
-      host: 'localhost:9200',
-      apiVersion: getApiVersion(),
-    });
+    client = new Client({ node: process.env.ES_URL || 'http://localhost:9200' });
   }
 
   return client;
@@ -58,7 +57,7 @@ function deleteSchema() {
 
   return getClient()
     .indices.delete({ index })
-    .catch((err) => err.status !== 404 && Promise.reject(err));
+    .catch((err) => err.statusCode !== 404 && Promise.reject(err));
 }
 
 function createSchema() {

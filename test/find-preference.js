@@ -10,6 +10,7 @@ describe('find() preference', () => {
   const makeService = () => {
     const searches = [];
     const Model = {
+      helpers: {},
       search: (request) => {
         searches.push(request);
         return Promise.resolve({ hits: { hits: [], total: { value: 0 } } });

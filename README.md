@@ -5,31 +5,30 @@
 [feathers-esx](https://github.com/refrens/feathers-esx) is an extension for [feathers-elasticsearch](https://github.com/feathersjs-ecosystem/feathers-elasticsearch/) database adapter for [Elasticsearch](https://www.elastic.co/products/elasticsearch). This adapter is not using any ORM, it is dealing with the database directly through the [elasticsearch.js client](https://www.elastic.co/guide/en/elasticsearch/client/javascript-api/current/quick-start.html).
 
 ```bash
-$ npm install --save elasticsearch @refrens/feathers-esx@latest
+$ npm install --save @elastic/elasticsearch@8 @refrens/feathers-esx@latest
 ```
+
+> **Version 2:** `Model` must be an `@elastic/elasticsearch` 8 `Client`. The service throws at construction when it gets the legacy `elasticsearch` client, or when `elasticsearch.type` is set. Elasticsearch 8 has no mapping types.
 
 > **Important:** `feathers-esx` implements the [Feathers Common database adapter API](https://docs.feathersjs.com/api/databases/common.html) and [querying syntax](https://docs.feathersjs.com/api/databases/querying.html).
 
 ## Getting Started
 
-The following bare-bones example will create a `messages` endpoint and connect to a local `messages` type in the `test` index in your Elasticsearch database:
+The following bare-bones example will create a `messages` endpoint and connect to the local `messages` index in your Elasticsearch database:
 
 ```js
 const feathers = require('@feathersjs/feathers');
-const elasticsearch = require('elasticsearch');
+const { Client } = require('@elastic/elasticsearch');
 const service = require('@refrens/feathers-esx');
 
 app.use(
   '/messages',
   service({
-    Model: new elasticsearch.Client({
-      host: 'localhost:9200',
-      apiVersion: '5.0',
-    }),
+    Model: new Client({ node: 'http://localhost:9200' }),
     elasticsearch: {
-      index: 'test',
-      type: 'messages',
+      index: 'messages',
     },
+    esVersion: '8.19.26',
   }),
 );
 ```
@@ -38,10 +37,10 @@ app.use(
 
 The following options can be passed when creating a new Elasticsearch service:
 
-- `Model` (**required**) - The Elasticsearch client instance.
-- `elasticsearch` (**required**) - Configuration object for elasticsearch requests. The required properties are `index` and `type`. Apart from that you can specify anything that should be passed to **all** requests going to Elasticsearch. Another recognised property is [`refresh`](https://www.elastic.co/guide/en/elasticsearch/guide/2.x/near-real-time.html#refresh-api) which is set to `false` by default. Anything else use at your own risk.
+- `Model` (**required**) - An `@elastic/elasticsearch` 8 `Client` instance.
+- `elasticsearch` (**required**) - Configuration object for elasticsearch requests. The required property is `index`. Apart from that you can specify anything that should be passed to **all** requests going to Elasticsearch, as snake_case request params. Another recognised property is [`refresh`](https://www.elastic.co/guide/en/elasticsearch/guide/2.x/near-real-time.html#refresh-api) which is set to `false` by default. `type`, `body` and camelCase keys throw at construction. Two behaviour options are kept out of the requests: `trackTotalHits` and `versionField`.
 - `paginate` [optional] - A pagination object containing a `default` and `max` page size (see the [Pagination documentation](https://docs.feathersjs.com/api/databases/common.html#pagination)).
-- `esVersion` (default: '5.0') [optional] - A string indicating which version of Elasticsearch the service is supposed to be talking to. Based on this setting the service will choose compatible API. If you plan on using Elasticsearch 6.0+ features (e.g. join fields) it's quite important to have it set, as there were breaking changes in Elasticsearch 6.0.
+- `esVersion` (default: '5.0') [optional] - A string indicating which version of Elasticsearch the service is supposed to be talking to, such as `'8.19.26'`. Only the major and minor numbers are read. Based on this setting the service will choose compatible API. If you plan on using Elasticsearch 6.0+ features (e.g. join fields) it's quite important to have it set, as there were breaking changes in Elasticsearch 6.0.
 - `id` (default: '\_id') [optional] - The id property of your documents in this service.
 - `parent` (default: '\_parent') [optional] - The parent property, which is used to pass document's parent id.
 - `routing` (default: '\_routing') [optional] - The routing property, which is used to pass document's routing parameter.
@@ -59,22 +58,18 @@ const rest = require('@feathersjs/express/rest');
 const express = require('@feathersjs/express');
 
 const service = require('@refrens/feathers-esx');
-const elasticsearch = require('elasticsearch');
+const { Client } = require('@elastic/elasticsearch');
 
 const messageService = service({
-  Model: new elasticsearch.Client({
-    host: 'localhost:9200',
-    apiVersion: '6.0',
-  }),
+  Model: new Client({ node: 'http://localhost:9200' }),
   paginate: {
     default: 10,
     max: 50,
   },
   elasticsearch: {
-    index: 'test',
-    type: 'messages',
+    index: 'messages',
   },
-  esVersion: '6.0',
+  esVersion: '8.19.26',
 });
 
 // Initialize the application
