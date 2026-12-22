@@ -210,6 +210,21 @@ describe('error mapping', () => {
     expect(err.data).to.deep.equal(esError);
   });
 
+  it('names the error when a refused connection has no message', async () => {
+    const refused = Object.assign(new Error(''), { name: 'ConnectionError' });
+    const { Model } = recordingClient({ get: () => Promise.reject(refused) });
+
+    const err = await makeService(Model)
+      ._get('any')
+      .then(
+        () => null,
+        (e) => e,
+      );
+
+    expect(err).to.be.instanceOf(errors.GeneralError);
+    expect(err.message).to.equal('ConnectionError');
+  });
+
   it('maps a 404 on a single id to NotFound', async () => {
     const { Model } = recordingClient({ get: () => Promise.reject(responseError(404, {})) });
 

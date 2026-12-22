@@ -9,6 +9,12 @@ $ npm install --save @elastic/elasticsearch@8 @refrens/feathers-esx@latest
 ```
 
 > **Version 2:** `Model` must be an `@elastic/elasticsearch` 8 `Client`. The service throws at construction when it gets the legacy `elasticsearch` client, or when `elasticsearch.type` is set. Elasticsearch 8 has no mapping types.
+>
+> Also changed in version 2:
+>
+> - Elasticsearch status 429 becomes a Feathers `Unavailable` (503) error.
+> - `error.data` holds only the Elasticsearch error, not the whole client error.
+> - A full server version such as `8.8.1` in `esVersion` is now read as 8.8. Version 1 could not read it and used the 5.0 request path.
 
 > **Important:** `feathers-esx` implements the [Feathers Common database adapter API](https://docs.feathersjs.com/api/databases/common.html) and [querying syntax](https://docs.feathersjs.com/api/databases/querying.html).
 
@@ -378,7 +384,7 @@ docService.remove(1000, { query: { _parent: 123 } });
 
 ## Supported Elasticsearch versions
 
-feathers-esx is currently tested on Elasticsearch 5.0, 5.6, 6.6, 6.7, 6.8, 7.0 and 7.1 Please note, we have recently dropped support for version 2.4, as its life ended quite a while back. If you are still running Elasticsearch 2.4 and want to take advantage of feathers-elasticsearch, please use version 2.x of this package.
+feathers-esx is tested on Elasticsearch 8.19 and 9.2. For an older server or the legacy `elasticsearch` client, use version 1.x of this package.
 
 ## Quirks
 
@@ -448,18 +454,18 @@ When adding a new feature, please make sure you write tests for it with decent c
 
 ### Running tests locally
 
-When you run the test locally, you need to set the Elasticsearch version you are testing against in an environmental variable `ES_VERSION` to tell the tests which schema it should set up. The value from this variable will be also used to determine the API version for the Elasticsearch client and the tested service.
+The tests need a running Elasticsearch 8 or 9 server without security. Set its address in `ES_URL` (default `http://localhost:9200`) and its version in `ES_VERSION` (default `8.19.0`).
 
 If you want to all tests:
 
 ```bash
-ES_VERSION=6.7.2 npm t
+ES_URL=http://localhost:9200 ES_VERSION=8.19.26 npm t
 ```
 
 When you just want to run coverage:
 
 ```bash
-ES_VERSION=6.7.2 npm run coverage
+ES_URL=http://localhost:9200 ES_VERSION=8.19.26 npm run test:coverage
 ```
 
 ## License

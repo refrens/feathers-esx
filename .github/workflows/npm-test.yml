@@ -5,6 +5,10 @@ on:
   push:
     branches: [master]
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   test:
     name: test (Elasticsearch ${{ matrix.es }})
@@ -44,7 +48,7 @@ jobs:
 
       - name: Create .npmrc
         run: |
-          echo "//npm.pkg.github.com/:_authToken=${{ secrets.GP_TOKEN }}" >> .npmrc
+          echo "//npm.pkg.github.com/:_authToken=${{ secrets.GP_TOKEN || secrets.GITHUB_TOKEN }}" >> .npmrc
           echo "@refrens:registry=https://npm.pkg.github.com" >> .npmrc
 
       - run: npm ci
