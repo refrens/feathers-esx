@@ -182,6 +182,24 @@ describe('Elasticsearch service options', () => {
       expect(mgetCalled).to.equal(false);
       expect(result[0]._meta).to.deep.equal({ _id: '1', status: 201 });
     });
+
+    it('returns the id and metadata of a single create without a follow-up get', async () => {
+      const service = new Service({
+        Model: {
+          helpers: {},
+          create: () => Promise.resolve({ _id: '1', result: 'created' }),
+          get: () => Promise.reject(new Error('Should never get here')),
+        },
+        id: 'id',
+        esVersion: '6.0',
+        elasticsearch: { index: 'people' },
+      });
+
+      const result = await service._create({ id: '1', name: 'Bob' }, { $noFetch: true });
+
+      expect(result.id).to.equal('1');
+      expect(result._meta.result).to.equal('created');
+    });
   });
 
   /**
@@ -212,6 +230,16 @@ describe('Elasticsearch service options', () => {
     it('falls back to 10000 when paginate is false and no $limit is given', async () => {
       const sent = await captureSearch({ paginate: false, query: {} });
       expect(sent.size).to.equal(10000);
+    });
+
+    it('keeps $skip plus size inside the 10000 window', async () => {
+      const sent = await captureSearch({ paginate: false, query: { $skip: 9990 } });
+      expect(sent.from + sent.size).to.equal(10000);
+    });
+
+    it('asks for a row past the window, so Elasticsearch reports the error', async () => {
+      const sent = await captureSearch({ paginate: false, query: { $skip: 10000 } });
+      expect(sent.size).to.equal(1);
     });
 
     it('still honours an explicit $limit when paginate is false', async () => {

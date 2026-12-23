@@ -413,7 +413,7 @@ Currently feathers-esx supports most important full-text queries in their defaul
 
 Most of the data mutating operations in Elasticsearch v5.0 (create, update, remove) do not return the full resulting document, therefore I had to resolve to using get as well in order to return complete data. This solution is of course adding a bit of an overhead, although it is also compliant with the standard behaviour expected of a feathers database adapter.
 
-The conceptual solution for that is quite simple. This behaviour will be configurable through a `lean` switch allowing to get rid of those additional gets should they be not needed for your application. This feature will be added soon as well.
+The conceptual solution for that is quite simple. `create` accepts a `$noFetch: true` param that skips this extra read, for one document or many. The result then holds only the id and the write metadata.
 
 ### Upsert capability
 
