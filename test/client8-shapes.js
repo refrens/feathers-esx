@@ -50,7 +50,7 @@ function expectNoLegacyParams(calls) {
 describe('client 8 request shapes', () => {
   it('refuses a client without helpers, such as the legacy elasticsearch client', () => {
     expect(() => makeService({ search: () => Promise.resolve() })).to.throw(
-      'feathers-esx 2 needs an @elastic/elasticsearch 8 Client as Model',
+      'feathers-esx needs an @elastic/elasticsearch 8 Client as Model',
     );
   });
 

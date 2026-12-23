@@ -8,13 +8,13 @@
 $ npm install --save @elastic/elasticsearch@8 @refrens/feathers-esx@latest
 ```
 
-> **Version 2:** `Model` must be an `@elastic/elasticsearch` 8 `Client`. The service throws at construction when it gets the legacy `elasticsearch` client, or when `elasticsearch.type` is set. Elasticsearch 8 has no mapping types.
+> **Breaking change:** `Model` must be an `@elastic/elasticsearch` 8 `Client`. The service throws at construction when it gets the legacy `elasticsearch` client, or when `elasticsearch.type` is set. Elasticsearch 8 has no mapping types.
 >
-> Also changed in version 2:
+> Also changed in the same release:
 >
 > - Elasticsearch status 429 becomes a Feathers `Unavailable` (503) error.
 > - `error.data` holds only the Elasticsearch error, not the whole client error.
-> - A full server version such as `8.8.1` in `esVersion` is now read as 8.8. Version 1 could not read it and used the 5.0 request path.
+> - A full server version such as `8.8.1` in `esVersion` is now read as 8.8. Before, it could not be read and the 5.0 request path was used.
 
 > **Important:** `feathers-esx` implements the [Feathers Common database adapter API](https://docs.feathersjs.com/api/databases/common.html) and [querying syntax](https://docs.feathersjs.com/api/databases/querying.html).
 
@@ -384,7 +384,7 @@ docService.remove(1000, { query: { _parent: 123 } });
 
 ## Supported Elasticsearch versions
 
-feathers-esx is tested on Elasticsearch 8.19 and 9.2. For an older server or the legacy `elasticsearch` client, use version 1.x of this package.
+feathers-esx is tested on Elasticsearch 8.19 and 9.2. For an older server or the legacy `elasticsearch` client, use version 1.1.0 of this package.
 
 ## Quirks
 
