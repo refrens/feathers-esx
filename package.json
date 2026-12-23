@@ -62,6 +62,7 @@
     "release:canary": "run-s \"release-it -- {2} --preRelease={1} --ci\" -- "
   },
   "dependencies": {
+    "@elastic/elasticsearch": "^8.4.0",
     "@feathersjs/adapter-commons": "^4.3.6",
     "@feathersjs/commons": "^4.3.0",
     "@feathersjs/errors": "^4.3.4",
@@ -73,7 +74,6 @@
   "devDependencies": {
     "@commitlint/cli": "^11.0.0",
     "@commitlint/config-conventional": "^11.0.0",
-    "@elastic/elasticsearch": "^8.19.2",
     "@feathersjs/adapter-tests": "^4.5.21",
     "@feathersjs/express": "^4.5.21",
     "@feathersjs/feathers": "^4.5.21",
