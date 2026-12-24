@@ -158,6 +158,31 @@ describe('client 8 request shapes', () => {
   });
 });
 
+describe('read-back after a write', () => {
+  const upsert = { upsert: true };
+
+  it('reads an upserted document back by its routing and drops the caller filter', async () => {
+    const { calls, Model } = recordingClient();
+
+    await makeService(Model)._update(
+      'a',
+      { name: 'A' },
+      { ...upsert, query: { _routing: 'r1', name: 'other' } },
+    );
+
+    expect(calls.map(({ method }) => method)).to.deep.equal(['index', 'get']);
+    expect(calls[1].request).to.include({ id: 'a', routing: 'r1' });
+  });
+
+  it('uses the routing in data when the query has none', async () => {
+    const { calls, Model } = recordingClient();
+
+    await makeService(Model)._update('a', { name: 'A', _routing: 'r2' }, { ...upsert });
+
+    expect(calls.map(({ request }) => request.routing)).to.deep.equal(['r2', 'r2']);
+  });
+});
+
 describe('esVersion parsing', () => {
   it('reads the major and minor of a full server version', () => {
     expect(getCompatVersion(['5.0', '6.0'], '8.8.1')).to.equal('6.0');
@@ -223,6 +248,21 @@ describe('error mapping', () => {
 
     expect(err).to.be.instanceOf(errors.GeneralError);
     expect(err.message).to.equal('ConnectionError');
+  });
+
+  it('keeps the status code of a rejection with no message and no body', async () => {
+    const tooLarge = Object.assign(new Error(''), { name: 'ResponseError', statusCode: 413 });
+    const { Model } = recordingClient({ bulk: () => Promise.reject(tooLarge) });
+
+    const err = await makeService(Model)
+      ._create([{ name: 'A' }])
+      .then(
+        () => null,
+        (e) => e,
+      );
+
+    expect(err).to.be.instanceOf(errors.GeneralError);
+    expect(err.message).to.equal('ResponseError 413');
   });
 
   it('maps a 404 on a single id to NotFound', async () => {
