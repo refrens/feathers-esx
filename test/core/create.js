@@ -4,6 +4,18 @@ const errors = require('@feathersjs/errors');
 
 function create(app, serviceName) {
   describe('create()', () => {
+    it('should return the created item when the call carries a query', () => {
+      const service = app.service(serviceName);
+
+      return service
+        .create({ name: 'Bob', id: 'BobId' }, { query: { name: 'Bob' } })
+        .then((result) => {
+          expect(result.name).to.equal('Bob');
+
+          return service.remove('BobId');
+        });
+    });
+
     it('should create an item with provided id', () => {
       return app
         .service(serviceName)

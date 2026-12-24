@@ -8,7 +8,7 @@ import {
   ServiceOptions,
   InternalServiceMethods,
 } from '@feathersjs/adapter-commons';
-import { Client } from 'elasticsearch';
+import { Client } from '@elastic/elasticsearch';
 
 /** Behaviour options that must NOT be spread into Elasticsearch requests. */
 export interface ElasticsearchServiceEsOptions {
@@ -35,16 +35,16 @@ export interface ElasticsearchCreateParams extends Params {
    */
   upsert?: boolean;
   /**
-   * Skip the `mget` that normally follows a bulk write. The returned array then holds
-   * `mapBulk` metadata records rather than the fetched source documents, so only use this
-   * when the return value is discarded (e.g. a background sync to a secondary store).
+   * Skip the read that normally follows a create, single or bulk. The result then holds the id
+   * and the write metadata rather than the stored document, so only use this when the return
+   * value is discarded (e.g. a background sync to a secondary store).
    */
   $noFetch?: boolean;
 }
 
 export interface ElasticsearchServiceOptions extends ServiceOptions {
   Model: Client;
-  elasticsearch: any;
+  elasticsearch: Record<string, any>;
   esVersion: string;
   parent: string;
   routing: string;
@@ -59,7 +59,7 @@ export class Service<T = any> extends AdapterService implements InternalServiceM
 
   options: ElasticsearchServiceOptions;
 
-  /** Params spread verbatim into every Elasticsearch request (index, refresh, ...). */
+  /** Params spread verbatim into every Elasticsearch request (index, refresh, ...). Snake_case only. */
   readonly esParams: Record<string, any>;
 
   /** Behaviour options, deliberately kept out of `esParams`. */

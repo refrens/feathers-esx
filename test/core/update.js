@@ -54,6 +54,39 @@ function update(app, serviceName) {
         });
     });
 
+    it('should return the updated item when the new data no longer matches the query', () => {
+      const service = app.service(serviceName);
+
+      return service
+        .create({ name: 'Bob', id: 'BobId' })
+        .then(() => service.update('BobId', { name: 'Box' }, { query: { name: 'Bob' } }))
+        .then((result) => {
+          expect(result.name).to.equal('Box');
+
+          return service.remove('BobId');
+        });
+    });
+
+    it('should not write when the item does not match the query', () => {
+      const service = app.service(serviceName);
+
+      return service
+        .create({ name: 'Bob', id: 'BobId' })
+        .then(() => service.update('BobId', { name: 'Box' }, { query: { name: 'Other' } }))
+        .then(
+          () => {
+            throw new Error('Should never get here');
+          },
+          (error) => expect(error).to.be.instanceOf(errors.NotFound),
+        )
+        .then(() => service.get('BobId'))
+        .then((result) => {
+          expect(result.name).to.equal('Bob');
+
+          return service.remove('BobId');
+        });
+    });
+
     it('should update an item with specified parent', () => {
       return app
         .service('aka')

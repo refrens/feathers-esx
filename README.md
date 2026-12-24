@@ -5,31 +5,36 @@
 [feathers-esx](https://github.com/refrens/feathers-esx) is an extension for [feathers-elasticsearch](https://github.com/feathersjs-ecosystem/feathers-elasticsearch/) database adapter for [Elasticsearch](https://www.elastic.co/products/elasticsearch). This adapter is not using any ORM, it is dealing with the database directly through the [elasticsearch.js client](https://www.elastic.co/guide/en/elasticsearch/client/javascript-api/current/quick-start.html).
 
 ```bash
-$ npm install --save elasticsearch @refrens/feathers-esx@latest
+$ npm install --save @elastic/elasticsearch@8 @refrens/feathers-esx@latest
 ```
+
+> **Breaking change:** `Model` must be an `@elastic/elasticsearch` 8 `Client`. The service throws at construction when it gets the legacy `elasticsearch` client, or when `elasticsearch.type` is set. Elasticsearch 8 has no mapping types.
+>
+> Also changed in the same release:
+>
+> - Elasticsearch status 429 becomes a Feathers `Unavailable` (503) error.
+> - `error.data` holds only the Elasticsearch error, not the whole client error.
+> - A full server version such as `8.8.1` in `esVersion` is now read as 8.8. Before, it could not be read and the 5.0 request path was used.
 
 > **Important:** `feathers-esx` implements the [Feathers Common database adapter API](https://docs.feathersjs.com/api/databases/common.html) and [querying syntax](https://docs.feathersjs.com/api/databases/querying.html).
 
 ## Getting Started
 
-The following bare-bones example will create a `messages` endpoint and connect to a local `messages` type in the `test` index in your Elasticsearch database:
+The following bare-bones example will create a `messages` endpoint and connect to the local `messages` index in your Elasticsearch database:
 
 ```js
 const feathers = require('@feathersjs/feathers');
-const elasticsearch = require('elasticsearch');
+const { Client } = require('@elastic/elasticsearch');
 const service = require('@refrens/feathers-esx');
 
 app.use(
   '/messages',
   service({
-    Model: new elasticsearch.Client({
-      host: 'localhost:9200',
-      apiVersion: '5.0',
-    }),
+    Model: new Client({ node: 'http://localhost:9200' }),
     elasticsearch: {
-      index: 'test',
-      type: 'messages',
+      index: 'messages',
     },
+    esVersion: '8.19.26',
   }),
 );
 ```
@@ -38,10 +43,10 @@ app.use(
 
 The following options can be passed when creating a new Elasticsearch service:
 
-- `Model` (**required**) - The Elasticsearch client instance.
-- `elasticsearch` (**required**) - Configuration object for elasticsearch requests. The required properties are `index` and `type`. Apart from that you can specify anything that should be passed to **all** requests going to Elasticsearch. Another recognised property is [`refresh`](https://www.elastic.co/guide/en/elasticsearch/guide/2.x/near-real-time.html#refresh-api) which is set to `false` by default. Anything else use at your own risk.
+- `Model` (**required**) - An `@elastic/elasticsearch` 8 `Client` instance.
+- `elasticsearch` (**required**) - Configuration object for elasticsearch requests. The required property is `index`. Apart from that you can specify anything that should be passed to **all** requests going to Elasticsearch, as snake_case request params. Another recognised property is [`refresh`](https://www.elastic.co/guide/en/elasticsearch/guide/2.x/near-real-time.html#refresh-api) which is set to `false` by default. `type`, `body` and camelCase keys throw at construction. Two behaviour options are kept out of the requests: `trackTotalHits` and `versionField`.
 - `paginate` [optional] - A pagination object containing a `default` and `max` page size (see the [Pagination documentation](https://docs.feathersjs.com/api/databases/common.html#pagination)).
-- `esVersion` (default: '5.0') [optional] - A string indicating which version of Elasticsearch the service is supposed to be talking to. Based on this setting the service will choose compatible API. If you plan on using Elasticsearch 6.0+ features (e.g. join fields) it's quite important to have it set, as there were breaking changes in Elasticsearch 6.0.
+- `esVersion` (default: '5.0') [optional] - A string indicating which version of Elasticsearch the service is supposed to be talking to, such as `'8.19.26'`. Only the major and minor numbers are read. Based on this setting the service will choose compatible API. If you plan on using Elasticsearch 6.0+ features (e.g. join fields) it's quite important to have it set, as there were breaking changes in Elasticsearch 6.0.
 - `id` (default: '\_id') [optional] - The id property of your documents in this service.
 - `parent` (default: '\_parent') [optional] - The parent property, which is used to pass document's parent id.
 - `routing` (default: '\_routing') [optional] - The routing property, which is used to pass document's routing parameter.
@@ -59,22 +64,18 @@ const rest = require('@feathersjs/express/rest');
 const express = require('@feathersjs/express');
 
 const service = require('@refrens/feathers-esx');
-const elasticsearch = require('elasticsearch');
+const { Client } = require('@elastic/elasticsearch');
 
 const messageService = service({
-  Model: new elasticsearch.Client({
-    host: 'localhost:9200',
-    apiVersion: '6.0',
-  }),
+  Model: new Client({ node: 'http://localhost:9200' }),
   paginate: {
     default: 10,
     max: 50,
   },
   elasticsearch: {
-    index: 'test',
-    type: 'messages',
+    index: 'messages',
   },
-  esVersion: '6.0',
+  esVersion: '8.19.26',
 });
 
 // Initialize the application
@@ -383,7 +384,7 @@ docService.remove(1000, { query: { _parent: 123 } });
 
 ## Supported Elasticsearch versions
 
-feathers-esx is currently tested on Elasticsearch 5.0, 5.6, 6.6, 6.7, 6.8, 7.0 and 7.1 Please note, we have recently dropped support for version 2.4, as its life ended quite a while back. If you are still running Elasticsearch 2.4 and want to take advantage of feathers-elasticsearch, please use version 2.x of this package.
+feathers-esx is tested on Elasticsearch 8.19 and 9.2. For an older server or the legacy `elasticsearch` client, use version 1.1.0 of this package.
 
 ## Quirks
 
@@ -412,7 +413,7 @@ Currently feathers-esx supports most important full-text queries in their defaul
 
 Most of the data mutating operations in Elasticsearch v5.0 (create, update, remove) do not return the full resulting document, therefore I had to resolve to using get as well in order to return complete data. This solution is of course adding a bit of an overhead, although it is also compliant with the standard behaviour expected of a feathers database adapter.
 
-The conceptual solution for that is quite simple. This behaviour will be configurable through a `lean` switch allowing to get rid of those additional gets should they be not needed for your application. This feature will be added soon as well.
+The conceptual solution for that is quite simple. `create` accepts a `$noFetch: true` param that skips this extra read, for one document or many. The result then holds only the id and the write metadata.
 
 ### Upsert capability
 
@@ -453,18 +454,18 @@ When adding a new feature, please make sure you write tests for it with decent c
 
 ### Running tests locally
 
-When you run the test locally, you need to set the Elasticsearch version you are testing against in an environmental variable `ES_VERSION` to tell the tests which schema it should set up. The value from this variable will be also used to determine the API version for the Elasticsearch client and the tested service.
+The tests need a running Elasticsearch 8 or 9 server without security. Set its address in `ES_URL` (default `http://localhost:9200`) and its version in `ES_VERSION` (default `8.19.0`).
 
 If you want to all tests:
 
 ```bash
-ES_VERSION=6.7.2 npm t
+ES_URL=http://localhost:9200 ES_VERSION=8.19.26 npm t
 ```
 
 When you just want to run coverage:
 
 ```bash
-ES_VERSION=6.7.2 npm run coverage
+ES_URL=http://localhost:9200 ES_VERSION=8.19.26 npm run test:coverage
 ```
 
 ## License
